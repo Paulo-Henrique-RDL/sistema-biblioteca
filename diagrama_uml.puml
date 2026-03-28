@@ -1,0 +1,177 @@
+@startuml SistemaBiblioteca
+
+skinparam packageStyle rectangle
+skinparam classAttributeIconSize 0
+skinparam backgroundColor #FAFAFA
+skinparam class {
+    BackgroundColor #EEF4FF
+    BorderColor #3366CC
+    HeaderBackgroundColor #3366CC
+    HeaderFontColor White
+    ArrowColor #3366CC
+}
+skinparam package {
+    BorderColor #888888
+    BackgroundColor #F8F8F8
+}
+
+title Sistema de Gestao de Biblioteca (SGB) - Diagrama UML
+
+' ==================== MODEL ====================
+package "br.edu.ifgoiano.model" {
+    class Livro {
+        - int id
+        - String titulo
+        - String autor
+        - boolean disponivel
+        --
+        + Livro(String titulo, String autor)
+        + getId() : int
+        + setId(int id) : void
+        + getTitulo() : String
+        + setTitulo(String titulo) : void
+        + getAutor() : String
+        + setAutor(String autor) : void
+        + isDisponivel() : boolean
+        + setDisponivel(boolean disponivel) : void
+        + toString() : String
+    }
+
+    class Emprestimo {
+        - int id
+        - int idLivro
+        - String nomeLeitor
+        - LocalDate dataEmprestimo
+        --
+        + Emprestimo(int idLivro, String nomeLeitor)
+        + getId() : int
+        + setId(int id) : void
+        + getIdLivro() : int
+        + setIdLivro(int idLivro) : void
+        + getNomeLeitor() : String
+        + setNomeLeitor(String nomeLeitor) : void
+        + getDataEmprestimo() : LocalDate
+        + setDataEmprestimo(LocalDate data) : void
+        + toString() : String
+    }
+}
+
+' ==================== DAO ====================
+package "br.edu.ifgoiano.dao" {
+    interface LivroDAO {
+        + salvar(Livro livro) : void
+        + buscarPorId(int id) : Livro
+        + listarTodos() : List<Livro>
+        + atualizar(Livro livro) : void
+        + deletar(int id) : void
+    }
+
+    interface EmprestimoDAO {
+        + salvar(Emprestimo e) : void
+        + buscarPorId(int id) : Emprestimo
+        + buscarAtivoporIdLivro(int idLivro) : Emprestimo
+        + listarTodos() : List<Emprestimo>
+        + deletar(int id) : void
+    }
+
+    class LivroMemoryDAO {
+        - {static} List<Livro> dados
+        - {static} int proximoId
+        --
+        + salvar(Livro livro) : void
+        + buscarPorId(int id) : Livro
+        + listarTodos() : List<Livro>
+        + atualizar(Livro livro) : void
+        + deletar(int id) : void
+    }
+
+    class EmprestimoMemoryDAO {
+        - {static} List<Emprestimo> dados
+        - {static} int proximoId
+        --
+        + salvar(Emprestimo e) : void
+        + buscarPorId(int id) : Emprestimo
+        + buscarAtivoporIdLivro(int idLivro) : Emprestimo
+        + listarTodos() : List<Emprestimo>
+        + deletar(int id) : void
+    }
+
+    LivroDAO <|.. LivroMemoryDAO : implements
+    EmprestimoDAO <|.. EmprestimoMemoryDAO : implements
+}
+
+' ==================== BO ====================
+package "br.edu.ifgoiano.bo" {
+    class LivroBO {
+        - LivroDAO livroDAO
+        - EmprestimoDAO emprestimoDAO
+        --
+        + LivroBO(LivroDAO livroDAO, EmprestimoDAO emprestimoDAO)
+        + cadastrar(String titulo, String autor) : void
+        + listarDisponiveis() : List<Livro>
+        + listarTodos() : List<Livro>
+        + excluir(int id) : void
+    }
+
+    class EmprestimoBO {
+        - LivroDAO livroDAO
+        - EmprestimoDAO emprestimoDAO
+        --
+        + EmprestimoBO(LivroDAO livroDAO, EmprestimoDAO emprestimoDAO)
+        + realizarEmprestimo(int idLivro, String nomeLeitor) : void
+        + devolverLivro(int idLivro) : void
+        + listarEmprestimos() : List<Emprestimo>
+    }
+
+    LivroBO --> LivroDAO : usa
+    LivroBO --> EmprestimoDAO : usa
+    EmprestimoBO --> LivroDAO : usa
+    EmprestimoBO --> EmprestimoDAO : usa
+}
+
+' ==================== CONTROLLER ====================
+package "br.edu.ifgoiano.controller" {
+    class BibliotecaController {
+        - LivroBO livroBO
+        - EmprestimoBO emprestimoBO
+        --
+        + BibliotecaController(LivroBO livroBO, EmprestimoBO emprestimoBO)
+        + cadastrarLivro(String titulo, String autor) : String
+        + listarLivrosDisponiveis() : List<Livro>
+        + listarTodosLivros() : List<Livro>
+        + realizarEmprestimo(int idLivro, String nomeLeitor) : String
+        + devolverLivro(int idLivro) : String
+        + excluirLivro(int id) : String
+        + listarEmprestimos() : List<Emprestimo>
+    }
+
+    BibliotecaController --> LivroBO : aciona
+    BibliotecaController --> EmprestimoBO : aciona
+}
+
+' ==================== VIEW ====================
+package "br.edu.ifgoiano.view" {
+    class MenuConsole {
+        + {static} main(String[] args) : void
+        - {static} exibirMenu() : void
+        - {static} cadastrarLivro(Scanner, BibliotecaController) : void
+        - {static} listarLivrosDisponiveis(BibliotecaController) : void
+        - {static} listarTodosLivros(BibliotecaController) : void
+        - {static} realizarEmprestimo(Scanner, BibliotecaController) : void
+        - {static} devolverLivro(Scanner, BibliotecaController) : void
+        - {static} listarEmprestimos(BibliotecaController) : void
+        - {static} excluirLivro(Scanner, BibliotecaController) : void
+        - {static} lerInteiro(Scanner) : int
+    }
+
+    MenuConsole --> BibliotecaController : delega
+}
+
+' ==================== MODEL USAGE ====================
+LivroMemoryDAO ..> Livro : persiste
+EmprestimoMemoryDAO ..> Emprestimo : persiste
+LivroBO ..> Livro : manipula
+EmprestimoBO ..> Emprestimo : cria
+EmprestimoBO ..> Livro : altera disponibilidade
+
+@enduml
